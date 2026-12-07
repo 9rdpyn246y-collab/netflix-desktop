@@ -59,5 +59,6 @@ clic droit sur l'app → *Ouvrir* → *Ouvrir*.
 
 Menu **Netflix Desktop → Rechercher des mises à jour…** (l'app vérifie aussi toute seule au lancement).
 Chaque copie de l'app porte l'empreinte (SHA) du commit dont elle vient. L'app compare cette empreinte à celle de la dernière version publiée sur GitHub : si la publiée est plus récente, elle propose la mise à jour.
-Les nouvelles versions sont publiées sur GitHub : à chaque tag `v1.2`, `v1.3`…, GitHub construit le .dmg
-(`.github/workflows/release.yml`) et l'app propose « Mettre à jour », puis se remplace et se relance toute seule.
+Pour publier une nouvelle version : augmenter `CFBundleShortVersionString` dans `Info.plist` (ex. 1.1) et envoyer sur `main`.
+GitHub construit alors le .dmg sur un Mac et crée la version `v1.1` (`.github/workflows/release.yml`).
+L'app propose « Mettre à jour », puis se remplace et se relance toute seule.
