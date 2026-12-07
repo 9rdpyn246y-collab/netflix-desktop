@@ -2,6 +2,7 @@
 // Construit avec AppKit + WebKit (le même moteur que Safari, qui gère la protection FairPlay de Netflix).
 import Cocoa
 import WebKit
+import Security
 
 let startURL = URL(string: "https://www.netflix.com/browse")!
 
@@ -108,6 +109,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             else { NSWorkspace.shared.open(url) }
         }
         return nil
+    }
+
+    // MARK: - Clé de chiffrement de WebKit (évite la demande de mot de passe du trousseau)
+    // Sans ça, WebKit range sa clé dans le trousseau, et macOS redemande le mot de passe du Mac
+    // à chaque nouvelle version de l'app. On fournit nous-mêmes une clé stable, gardée dans les réglages de l'app.
+
+    func webCryptoMasterKey() -> Data {
+        let key = "NAWebCryptoMasterKey"
+        if let saved = UserDefaults.standard.data(forKey: key), saved.count == 16 { return saved }
+        var bytes = [UInt8](repeating: 0, count: 16)
+        if SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) != errSecSuccess {
+            bytes = (0..<16).map { _ in UInt8.random(in: 0...255) }
+        }
+        let data = Data(bytes)
+        UserDefaults.standard.set(data, forKey: key)
+        return data
+    }
+
+    @objc(_webCryptoMasterKeyForWebView:)
+    func _webCryptoMasterKey(for webView: WKWebView) -> NSData? {
+        webCryptoMasterKey() as NSData
+    }
+
+    @objc(_webCryptoMasterKeyForWebView:completionHandler:)
+    func _webCryptoMasterKey(for webView: WKWebView, completionHandler: @escaping (NSData?) -> Void) {
+        completionHandler(webCryptoMasterKey() as NSData)
     }
 
     func isNetflixHost(_ host: String) -> Bool {
