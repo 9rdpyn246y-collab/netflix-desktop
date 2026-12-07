@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-15-intel   # les Mac arm64 de GitHub sont saturés ; le binaire reste universel (M1… et Intel)
     steps:
       - uses: actions/checkout@v4
       - name: Lire la version
