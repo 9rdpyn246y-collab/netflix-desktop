@@ -77,7 +77,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         window.makeKeyAndOrderFront(nil)
 
         // Intro « Marc APP » pendant que Netflix charge derrière.
-        MarcIntro.play(in: container, appName: appName)
+        MarcIntro.play(in: container, appName: "\(appName)  ·  v\(currentVersion)")
 
         buildMenu()
         webView.load(URLRequest(url: startURL))
