@@ -21,6 +21,7 @@ Vous vous connectez avec votre compte Netflix habituel, une seule fois : la conn
 | Raccourci | Action |
 |---|---|
 | Cmd + Ctrl + F | Plein écran (la barre du haut disparaît ; souris tout en haut pour les boutons et le menu) |
+| Cmd + Maj + F | Mode flottant : petite fenêtre toujours au-dessus des autres apps, sur tous les Bureaux (même raccourci pour revenir) |
 | Cmd + Maj + H | Retour à l'accueil Netflix |
 | Cmd + [ / Cmd + ] | Page précédente / suivante |
 | Cmd + R | Recharger |

@@ -32,6 +32,13 @@ func isNewer(_ a: String, than b: String) -> Bool {
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate {
     var window: NSWindow!
     var webView: WKWebView!
+    var floatingItem: NSMenuItem!
+    /// Mode flottant : la fenêtre reste au-dessus de toutes les autres, en petit, sur tous les Bureaux.
+    var isFloating = false
+    /// Taille et position de la fenêtre avant le mode flottant (pour la remettre comme avant).
+    var normalFrame: NSRect?
+    /// Le mode flottant attend la fin de la sortie du plein écran.
+    var floatAfterFullScreen = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let config = WKWebViewConfiguration()
@@ -90,6 +97,75 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
+    // En quittant en mode flottant, on remet la grande fenêtre : c'est elle qu'on retrouve au prochain lancement.
+    func applicationWillTerminate(_ notification: Notification) {
+        if isFloating { setFloating(false) }
+    }
+
+    // MARK: - Mode flottant
+    // Cmd + Maj + F (menu Fenêtre) : la fenêtre devient petite (16:9), se met dans un coin de l'écran
+    // et reste au-dessus de toutes les autres apps, sur tous les Bureaux, même par-dessus une app en plein écran.
+    // On peut la déplacer par sa barre du haut et la redimensionner. Même raccourci pour revenir à la normale.
+
+    let floatingFrameKey = "NAFloatingFrame"
+
+    @objc func toggleFloating() {
+        if window.styleMask.contains(.fullScreen) {
+            // Il faut d'abord sortir du plein écran ; le mode flottant s'active ensuite.
+            floatAfterFullScreen = true
+            window.toggleFullScreen(nil)
+            return
+        }
+        setFloating(!isFloating)
+    }
+
+    /// Plein écran depuis le menu : quitte d'abord le mode flottant.
+    @objc func toggleFullScreenFromMenu() {
+        if isFloating { setFloating(false) }
+        window.toggleFullScreen(nil)
+    }
+
+    func setFloating(_ on: Bool) {
+        guard on != isFloating else { return }
+        isFloating = on
+        floatingItem?.state = on ? .on : .off
+        if on {
+            normalFrame = window.frame
+            window.level = .floating
+            window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+            window.hidesOnDeactivate = false
+            if #available(macOS 11.0, *) { window.toolbarStyle = .unifiedCompact } // barre du haut plus fine
+            window.minSize = NSSize(width: 320, height: 200)
+            window.contentAspectRatio = NSSize(width: 16, height: 9)
+            window.setFrame(floatingFrame(), display: true, animate: true)
+        } else {
+            // On garde la place de la petite fenêtre pour la prochaine fois.
+            UserDefaults.standard.set(NSStringFromRect(window.frame), forKey: floatingFrameKey)
+            window.level = .normal
+            window.collectionBehavior = [.fullScreenPrimary]
+            window.contentResizeIncrements = NSSize(width: 1, height: 1) // annule le format 16:9 imposé
+            if #available(macOS 11.0, *) { window.toolbarStyle = .unified }
+            window.minSize = NSSize(width: 640, height: 400)
+            if let f = normalFrame { window.setFrame(f, display: true, animate: true) }
+            normalFrame = nil
+        }
+    }
+
+    /// Petite fenêtre en bas à droite de l'écran (ou là où on l'avait laissée la dernière fois).
+    func floatingFrame() -> NSRect {
+        let screen = window.screen ?? NSScreen.main
+        let visible = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        if let saved = UserDefaults.standard.string(forKey: floatingFrameKey) {
+            let f = NSRectFromString(saved)
+            if f.width >= 320, NSScreen.screens.contains(where: { $0.visibleFrame.intersects(f) }) { return f }
+        }
+        let width: CGFloat = 480
+        let titleBar = window.frame.height - window.contentLayoutRect.height
+        let height = (width * 9 / 16 + titleBar).rounded()
+        let margin: CGFloat = 20
+        return NSRect(x: visible.maxX - width - margin, y: visible.minY + margin, width: width, height: height)
+    }
+
     // MARK: - Plein écran : plus de barre du haut
     // En plein écran, la barre du haut (celle qui sert à déplacer la fenêtre) disparaît : Netflix prend tout l'écran.
     // Elle revient quand on sort du plein écran. Les boutons ronds et le menu restent accessibles en amenant
@@ -97,10 +173,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
 
     func windowWillEnterFullScreen(_ notification: Notification) {
         window.toolbar?.isVisible = false
+        if isFloating { setFloating(false) }
     }
 
     func windowDidExitFullScreen(_ notification: Notification) {
         window.toolbar?.isVisible = true
+        if floatAfterFullScreen {
+            floatAfterFullScreen = false
+            setFloating(true)
+        }
     }
 
     func windowDidFailToEnterFullScreen(_ window: NSWindow) {
@@ -323,7 +404,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
 
         let winItem = NSMenuItem(); main.addItem(winItem)
         let win = NSMenu(title: "Fenêtre")
-        win.addItem(withTitle: "Plein écran", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f").keyEquivalentModifierMask = [.command, .control]
+        win.addItem(withTitle: "Plein écran", action: #selector(toggleFullScreenFromMenu), keyEquivalent: "f").keyEquivalentModifierMask = [.command, .control]
+        floatingItem = win.addItem(withTitle: "Mode flottant (toujours au-dessus)", action: #selector(toggleFloating), keyEquivalent: "F")
+        floatingItem.keyEquivalentModifierMask = [.command, .shift]
+        floatingItem.state = isFloating ? .on : .off
         win.addItem(withTitle: "Réduire", action: #selector(NSWindow.miniaturize(_:)), keyEquivalent: "m")
         win.addItem(withTitle: "Fermer", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         winItem.submenu = win

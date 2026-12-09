@@ -7,6 +7,7 @@
 - [ ] (idées de Marc)
 
 ## Fait
+- [x] Mode flottant : fenêtre toujours au-dessus, en petit, sur tous les Bureaux (v1.3)
 - [x] Barre du haut masquée en plein écran (v1.2)
 - [x] Numéro de version dans l'intro (v1.1)
 - [x] Plus de demande de mot de passe du trousseau (v1.1)
