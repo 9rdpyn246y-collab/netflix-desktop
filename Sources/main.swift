@@ -29,7 +29,7 @@ func isNewer(_ a: String, than b: String) -> Bool {
     return false
 }
 
-final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate {
     var window: NSWindow!
     var webView: WKWebView!
 
@@ -65,6 +65,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         window.isMovableByWindowBackground = true
         window.minSize = NSSize(width: 640, height: 400)
         window.collectionBehavior = [.fullScreenPrimary]
+        window.delegate = self // pour cacher la barre du haut en plein écran
         let container = NSView()
         container.wantsLayer = true
         container.layer?.backgroundColor = NSColor.black.cgColor
@@ -88,6 +89,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
+    // MARK: - Plein écran : plus de barre du haut
+    // En plein écran, la barre du haut (celle qui sert à déplacer la fenêtre) disparaît : Netflix prend tout l'écran.
+    // Elle revient quand on sort du plein écran. Les boutons ronds et le menu restent accessibles en amenant
+    // la souris tout en haut de l'écran, comme dans les autres apps du Mac.
+
+    func windowWillEnterFullScreen(_ notification: Notification) {
+        window.toolbar?.isVisible = false
+    }
+
+    func windowDidExitFullScreen(_ notification: Notification) {
+        window.toolbar?.isVisible = true
+    }
+
+    func windowDidFailToEnterFullScreen(_ window: NSWindow) {
+        window.toolbar?.isVisible = true
+    }
 
     // Liens externes (aide, réseaux sociaux…) : ouverts dans le navigateur habituel.
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,

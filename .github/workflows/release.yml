@@ -5,12 +5,12 @@
 name: Release
 on:
   push:
-    branches: [main]
+    branches: [main, 'claude/**', 'smoke/**']   # les autres branches : test de compilation seulement
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: release
+  group: release-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   build:
@@ -24,7 +24,10 @@ jobs:
         run: |
           VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Info.plist)
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          if gh release view "v$VERSION" >/dev/null 2>&1; then
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "Branche de test : on vérifie seulement que tout compile."
+          elif gh release view "v$VERSION" >/dev/null 2>&1; then
             echo "publish=false" >> "$GITHUB_OUTPUT"
             echo "La version v$VERSION existe déjà : on vérifie seulement que tout compile."
           else
